@@ -39,13 +39,15 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Install Android SDK platform 37
         run: |
-          sdkmanager --install "platforms;android-37" "platform-tools"
-          yes | sdkmanager --licenses || true
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then SDKMANAGER="$(command -v sdkmanager)"; fi
+          echo "Using sdkmanager: $SDKMANAGER"
+          "$SDKMANAGER" --version
+          "$SDKMANAGER" --install "platforms;android-37" "platform-tools"
+          "$SDKMANAGER" --install "build-tools;37.0.0" || echo "build-tools 37.0.0 unavailable; AGP will auto-install it"
+          yes | "$SDKMANAGER" --licenses || true
 
       - name: Generate release keystore
         run: |

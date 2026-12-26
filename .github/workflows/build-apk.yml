@@ -55,19 +55,23 @@ jobs:
             say "no preinstalled SDK found — cannot continue"
             exit 1
           fi
-          say "SDK_ROOT=$SDK_ROOT"
+          say "SDK_ROOT=$SDK_ROOT writable=$(test -w "$SDK_ROOT" && echo yes || echo no)"
           echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
           SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
-          PROBE=$(curl -sS -o /dev/null --max-time 30 -w '%{http_code}' \
-            https://dl.google.com/android/repository/repository2-3.xml 2>&1; echo "curl_exit=$?")
-          say "dl.google.com probe: $PROBE"
           "$SDKMANAGER" --version || { say "sdkmanager --version FAILED"; exit 1; }
           yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || say "licenses exit=$? (continuing)"
-          "$SDKMANAGER" --install "platform-tools" "platforms;android-37" \
-            || { say "install platform android-37 FAILED"; exit 1; }
-          "$SDKMANAGER" --install "build-tools;37.0.0" \
-            || say "build-tools;37.0.0 unavailable (exit=$?) — AGP will provision its own"
+          if "$SDKMANAGER" --install "platform-tools" "platforms;android-37" > "$RUNNER_TEMP/sdk-install.log" 2>&1; then
+            say "platform android-37 installed OK"
+          else
+            say "platform android-37 install FAILED: $(tail -c 400 "$RUNNER_TEMP/sdk-install.log" | tr '\n' ' ' | tr -s ' ')"
+            AVAIL=$("$SDKMANAGER" --list 2>/dev/null | grep -oE 'platforms;android-[0-9]+(\.[0-9]+)?' | sort -Vu | tail -n 3 | tr '\n' ' ')
+            say "highest available platforms: ${AVAIL:-unknown}"
+            exit 1
+          fi
+          if ! "$SDKMANAGER" --install "build-tools;37.0.0" > "$RUNNER_TEMP/sdk-bt.log" 2>&1; then
+            say "build-tools;37.0.0 unavailable: $(tail -c 300 "$RUNNER_TEMP/sdk-bt.log" | tr '\n' ' ' | tr -s ' ') — AGP will provision its own"
+          fi
           "$SDKMANAGER" --list_installed
 
       - name: Generate release keystore

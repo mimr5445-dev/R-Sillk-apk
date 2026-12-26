@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="rsillk_beige_bg">#FFF6F0E6</color>
+    <color name="rsillk_beige_surface">#FFFBF7F0</color>
+    <color name="rsillk_burnt_brown">#FF8B4513</color>
+    <color name="rsillk_dark_brown">#FF2D1E14</color>
+    <color name="rsillk_copper">#FFA45D2E</color>
+    <color name="rsillk_icon_bg">#FFF3EBD8</color>
+</resources>

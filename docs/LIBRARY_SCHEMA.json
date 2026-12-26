@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "R-Sillk Library Manifest",
+  "type": "object",
+  "required": ["schemaVersion", "libraryId", "name", "libraryVersion", "categories", "skills"],
+  "properties": {
+    "schemaVersion": { "type": "integer", "minimum": 1 },
+    "libraryId": { "type": "string", "minLength": 1 },
+    "name": { "type": "string", "minLength": 1 },
+    "libraryVersion": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+.*$" },
+    "updatedAt": { "type": "string" },
+    "categories": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          { "type": "string" },
+          {
+            "type": "object",
+            "required": ["id", "name"],
+            "properties": {
+              "id": { "type": "string" },
+              "name": { "type": "string" },
+              "parentId": { "type": ["string", "null"] }
+            }
+          }
+        ]
+      }
+    },
+    "skills": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "path", "entryFile"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string", "pattern": "^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$" },
+          "category": { "type": "string" },
+          "path": { "type": "string", "pattern": "^skills/.+" },
+          "entryFile": { "type": "string", "const": "SKILL.md" },
+          "version": { "type": "string" },
+          "sha256": { "type": "string" }
+        }
+      }
+    }
+  }
+}

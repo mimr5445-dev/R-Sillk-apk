@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">R-Sillk</string>
+    <string name="app_tagline">مكتبة مهارات الذكاء الاصطناعي والمزامنة</string>
+    <string name="cd_open_drawer">فتح القائمة الجانبية</string>
+    <string name="cd_navigate_back">رجوع</string>
+    <string name="cd_create_skill">إنشاء مهارة جديدة</string>
+    <string name="cd_search">بحث</string>
+    <string name="cd_favorite">إضافة أو إزالة من المفضلة</string>
+    <string name="cd_copy">نسخ المحتوى</string>
+    <string name="cd_export">تصدير</string>
+    <string name="cd_delete">حذف</string>
+    <string name="cd_edit">تعديل</string>
+    <string name="cd_more_options">خيارات إضافية</string>
+    <string name="cd_app_logo">شعار تطبيق R-Sillk</string>
+    <string name="error_invalid_skill_name">اسم المهارة يجب أن يحتوي على أحرف إنجليزية صغيرة وأرقام وشرطات فقط (بحد أقصى 64 حرفاً).</string>
+    <string name="error_empty_description">وصف المهارة مطلوب وبحد أقصى 1024 حرفاً.</string>
+    <string name="error_repo_separation">لا يمكن استخدام مستودع التطبيق (R-sillk-apk) كمصدر لاستيراد المهارات.</string>
+</resources>

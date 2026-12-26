@@ -39,15 +39,22 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Install Android SDK platform 37
+      - name: Set up Android SDK
         run: |
-          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          if [ ! -x "$SDKMANAGER" ]; then SDKMANAGER="$(command -v sdkmanager)"; fi
-          echo "Using sdkmanager: $SDKMANAGER"
-          "$SDKMANAGER" --version
-          "$SDKMANAGER" --install "platforms;android-37" "platform-tools"
+          set -euxo pipefail
+          SDK_ROOT="$RUNNER_TEMP/android-sdk"
+          mkdir -p "$SDK_ROOT/cmdline-tools"
+          curl -fL --retry 3 -o "$RUNNER_TEMP/clt.zip" \
+            "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip"
+          unzip -q "$RUNNER_TEMP/clt.zip" -d "$RUNNER_TEMP/clt"
+          mv "$RUNNER_TEMP/clt/cmdline-tools" "$SDK_ROOT/cmdline-tools/latest"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+          "$SDKMANAGER" --install "platform-tools" "platforms;android-37"
           "$SDKMANAGER" --install "build-tools;37.0.0" || echo "build-tools 37.0.0 unavailable; AGP will auto-install it"
-          yes | "$SDKMANAGER" --licenses || true
+          "$SDKMANAGER" --list_installed
 
       - name: Generate release keystore
         run: |

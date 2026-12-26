@@ -55,21 +55,36 @@ jobs:
             say "no preinstalled SDK found — cannot continue"
             exit 1
           fi
+          say "SDK_ROOT=$SDK_ROOT writable=$(test -w "$SDK_ROOT" && echo yes || echo no)"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
           LIST=$("$SDKMANAGER" --list 2>/dev/null || true)
           ALLP=$(echo "$LIST" | grep -oE 'platforms;android-3[5-8][0-9.]*' | sort -u | tr '\n' ' ')
-          BASE37=$(echo "$LIST" | grep -E 'platforms;android-37 \|' | head -n 1)
-          say "platforms 35-38 available: ${ALLP:-none} | base-37: ${BASE37:-ABSENT}"
-          if "$SDKMANAGER" --install "platform-tools" "platforms;android-37" > "$RUNNER_TEMP/sdk-install.log" 2>&1; then
-            say "platform android-37 installed OK"
-          else
-            CLEAN=$(sed 's/\r/\n/g' "$RUNNER_TEMP/sdk-install.log" | grep -ivE '^\[|^\s*$|%\]' | tail -n 6 | tr '\n' '~' | cut -c1-600)
-            say "android-37 install FAILED — log: ${CLEAN:-empty}"
+          say "platforms 35-38 in repo: ${ALLP:-none}"
+          INSTALLED=""
+          for P in "platforms;android-37" "platforms;android-37.2" "platforms;android-37.1"; do
+            if "$SDKMANAGER" --install "platform-tools" "$P" > "$RUNNER_TEMP/sdk-install.log" 2>&1; then
+              INSTALLED="$P"; break
+            else
+              CL=$(sed 's/\r/\n/g' "$RUNNER_TEMP/sdk-install.log" | grep -ivE '^\[|^\s*$|%\]' | tail -n 4 | tr '\n' '~' | cut -c1-500)
+              say "install $P failed: ${CL:-?}"
+            fi
+          done
+          if [ -z "$INSTALLED" ]; then
+            say "no installable platform for API 37 — aborting"
             exit 1
           fi
-          if ! "$SDKMANAGER" --install "build-tools;37.0.0" > "$RUNNER_TEMP/sdk-bt.log" 2>&1; then
-            BT=$(sed 's/\r/\n/g' "$RUNNER_TEMP/sdk-bt.log" | grep -ivE '^\[|^\s*$|%\]' | tail -n 3 | tr '\n' '~' | cut -c1-300)
-            say "build-tools;37.0.0 unavailable: ${BT:-?} — AGP will provision its own"
-          fi
+          say "installed platform: $INSTALLED"
+          for BT in "build-tools;37.0.0" "build-tools;36.0.0" "build-tools;35.0.0"; do
+            if "$SDKMANAGER" --install "$BT" > "$RUNNER_TEMP/sdk-bt.log" 2>&1; then
+              say "installed build-tools: $BT"
+              break
+            else
+              BTL=$(sed 's/\r/\n/g' "$RUNNER_TEMP/sdk-bt.log" | grep -ivE '^\[|^\s*$|%\]' | tail -n 3 | tr '\n' '~' | cut -c1-400)
+              say "install $BT failed: ${BTL:-?} — will rely on AGP provisioning"
+            fi
+          done
           "$SDKMANAGER" --list_installed
 
       - name: Generate release keystore
@@ -85,7 +100,16 @@ jobs:
           KEYSTORE_PATH: ${{ runner.temp }}/release-upload.jks
           STORE_PASSWORD: android
           KEY_PASSWORD: android
-        run: ./gradlew :app:assembleRelease --stacktrace
+        run: |
+          if ./gradlew :app:assembleRelease --stacktrace > "$RUNNER_TEMP/gradle.log" 2>&1; then
+            echo "BUILD SUCCESSFUL"
+          else
+            WWW=$(sed 's/\r/\n/g' "$RUNNER_TEMP/gradle.log" | grep -A 3 -i 'What went wrong' | tr '\n' '~' | cut -c1-900)
+            if [ -n "$WWW" ]; then echo "::error title=WhatWentWrong::$WWW"; fi
+            TAIL=$(sed 's/\r/\n/g' "$RUNNER_TEMP/gradle.log" | grep -vE '^\s*$' | tail -n 6 | tr '\n' '~' | cut -c1-900)
+            echo "::error title=GradleTail::$TAIL"
+            exit 1
+          fi
 
       - name: Prepare APK asset & update manifest
         id: meta

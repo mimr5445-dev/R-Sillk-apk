@@ -55,22 +55,20 @@ jobs:
             say "no preinstalled SDK found — cannot continue"
             exit 1
           fi
-          say "SDK_ROOT=$SDK_ROOT writable=$(test -w "$SDK_ROOT" && echo yes || echo no)"
-          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
-          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
-          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
-          "$SDKMANAGER" --version || { say "sdkmanager --version FAILED"; exit 1; }
-          yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || say "licenses exit=$? (continuing)"
+          LIST=$("$SDKMANAGER" --list 2>/dev/null || true)
+          ALLP=$(echo "$LIST" | grep -oE 'platforms;android-3[5-8][0-9.]*' | sort -u | tr '\n' ' ')
+          BASE37=$(echo "$LIST" | grep -E 'platforms;android-37 \|' | head -n 1)
+          say "platforms 35-38 available: ${ALLP:-none} | base-37: ${BASE37:-ABSENT}"
           if "$SDKMANAGER" --install "platform-tools" "platforms;android-37" > "$RUNNER_TEMP/sdk-install.log" 2>&1; then
             say "platform android-37 installed OK"
           else
-            say "platform android-37 install FAILED: $(tail -c 400 "$RUNNER_TEMP/sdk-install.log" | tr '\n' ' ' | tr -s ' ')"
-            AVAIL=$("$SDKMANAGER" --list 2>/dev/null | grep -oE 'platforms;android-[0-9]+(\.[0-9]+)?' | sort -Vu | tail -n 3 | tr '\n' ' ')
-            say "highest available platforms: ${AVAIL:-unknown}"
+            CLEAN=$(sed 's/\r/\n/g' "$RUNNER_TEMP/sdk-install.log" | grep -ivE '^\[|^\s*$|%\]' | tail -n 6 | tr '\n' '~' | cut -c1-600)
+            say "android-37 install FAILED — log: ${CLEAN:-empty}"
             exit 1
           fi
           if ! "$SDKMANAGER" --install "build-tools;37.0.0" > "$RUNNER_TEMP/sdk-bt.log" 2>&1; then
-            say "build-tools;37.0.0 unavailable: $(tail -c 300 "$RUNNER_TEMP/sdk-bt.log" | tr '\n' ' ' | tr -s ' ') — AGP will provision its own"
+            BT=$(sed 's/\r/\n/g' "$RUNNER_TEMP/sdk-bt.log" | grep -ivE '^\[|^\s*$|%\]' | tail -n 3 | tr '\n' '~' | cut -c1-300)
+            say "build-tools;37.0.0 unavailable: ${BT:-?} — AGP will provision its own"
           fi
           "$SDKMANAGER" --list_installed
 
